@@ -1,5 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
+import { hashAuditEvent, verifyAuditEvent, type HashedAuditEvent } from "./audit";
+import { getRoleMatrix } from "./policy";
 
 const DEMO_SALT = "idshield-synthetic-lab-v1";
 const DEMO_PIN = "1357";
@@ -21,6 +23,7 @@ export type LabAuditEvent = {
   risk: number;
   reason: string;
   traceId: string;
+  eventHash?: string;
 };
 
 const auditEvents: LabAuditEvent[] = [
@@ -29,6 +32,7 @@ const auditEvents: LabAuditEvent[] = [
   { time: "09:31:44", action: "Authentication attempt", outcome: "deny", risk: 91, reason: "Rate threshold reached after repeated failures", traceId: "tr_1ac90" },
   { time: "09:18:27", action: "Audit export", outcome: "allow", risk: 4, reason: "Analyst export completed with masked fields", traceId: "tr_4b0f2" },
 ];
+const auditChain: HashedAuditEvent[] = [];
 
 const findings = [
   { key: "hashing", label: "Identifiers are one-way hashed", status: "pass" as const, note: "SHA-256 digest with a server-side lab salt; raw identifiers never leave the verification boundary." },
@@ -63,7 +67,17 @@ function isRateLimited(clientKey: string) {
 }
 
 function appendAudit(event: Omit<LabAuditEvent, "time">) {
-  auditEvents.unshift({ ...event, time: new Date().toISOString().slice(11, 19) });
+  const timestamp = new Date().toISOString();
+  const hashed = hashAuditEvent({
+    tenantId: "demo-tenant",
+    actorRole: "security-analyst",
+    action: event.action,
+    resource: "synthetic-identity",
+    detail: event.reason,
+    timestamp,
+  }, auditChain[0]?.eventHash ?? null);
+  auditChain.unshift(hashed);
+  auditEvents.unshift({ ...event, time: timestamp.slice(11, 19), eventHash: hashed.eventHash });
   if (auditEvents.length > 12) auditEvents.pop();
 }
 
@@ -74,10 +88,11 @@ export function getLabSnapshot() {
     protectedRecords: 1284,
     verifiedToday: 842,
     blockedToday: 17,
-    auditIntegrity: "verified" as const,
+    auditIntegrity: auditChain.every(verifyAuditEvent) ? "verified" as const : "review" as const,
     seedHash,
     events: auditEvents.slice(0, 8),
     findings,
+    roleMatrix: getRoleMatrix(),
     demo: {
       mockId: "4821-0937-6612",
       pin: DEMO_PIN,

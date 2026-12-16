@@ -16,6 +16,7 @@ export const users = mysqlTable("users", {
 /** Synthetic identity records: store only a one-way identifier hash and encrypted profile blob. */
 export const identityRecords = mysqlTable("identity_records", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: varchar("tenantId", { length: 64 }).default("demo-tenant").notNull(),
   identifierHash: varchar("identifierHash", { length: 64 }).notNull().unique(),
   identifierLast4: varchar("identifierLast4", { length: 4 }).notNull(),
   encryptedProfile: text("encryptedProfile").notNull(),
@@ -27,6 +28,7 @@ export const identityRecords = mysqlTable("identity_records", {
 
 export const authEvents = mysqlTable("auth_events", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: varchar("tenantId", { length: 64 }).default("demo-tenant").notNull(),
   identityId: int("identityId"),
   outcome: mysqlEnum("outcome", ["allow", "step_up", "deny"]).notNull(),
   riskScore: int("riskScore").notNull(),
@@ -38,6 +40,8 @@ export const authEvents = mysqlTable("auth_events", {
 /** Append-only events can be verified by recomputing eventHash from prevHash + payload. */
 export const auditLogs = mysqlTable("audit_logs", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: varchar("tenantId", { length: 64 }).default("demo-tenant").notNull(),
+  actorUserId: int("actorUserId"),
   actorRole: varchar("actorRole", { length: 32 }).notNull(),
   action: varchar("action", { length: 120 }).notNull(),
   resource: varchar("resource", { length: 120 }).notNull(),
@@ -49,6 +53,7 @@ export const auditLogs = mysqlTable("audit_logs", {
 
 export const securityFindings = mysqlTable("security_findings", {
   id: int("id").autoincrement().primaryKey(),
+  tenantId: varchar("tenantId", { length: 64 }).default("demo-tenant").notNull(),
   findingKey: varchar("findingKey", { length: 64 }).notNull().unique(),
   title: varchar("title", { length: 160 }).notNull(),
   severity: mysqlEnum("severity", ["critical", "high", "medium", "low"]).notNull(),
