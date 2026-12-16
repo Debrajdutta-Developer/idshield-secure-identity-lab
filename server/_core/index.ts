@@ -18,6 +18,11 @@ async function startServer() {
   app.get("/api/platform/config.js", (_req, res) => {
     res.set("Cache-Control", "no-store").type("application/javascript").send(publicPlatformScript());
   });
+  app.get("/manus-routes.json", (_req, res) => {
+    res.set("Cache-Control", "no-store").json({
+      routes: [{ path: "/", title: "IDShield Secure Identity Lab" }],
+    });
+  });
   registerOAuthRoutes(app);
   // tRPC API
   app.use(
