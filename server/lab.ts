@@ -89,7 +89,7 @@ export function getLabSnapshot() {
 export function verifySyntheticIdentity(input: z.infer<typeof verifyIdentityInput>, clientKey: string) {
   const traceId = `tr_${Math.random().toString(16).slice(2, 8)}`;
   if (isRateLimited(clientKey)) {
-    const response = { ok: false, decision: "deny" as const, risk: 99, message: "Request throttled: too many attempts in the demo window.", traceId, controls: ["rate-limit", "audit"] };
+    const response = { ok: false, decision: "deny" as const, risk: 99, message: "Request throttled: too many attempts in the demo window.", traceId, maskedIdentity: "not available", controls: ["rate-limit", "audit"] };
     appendAudit({ action: "Authentication attempt", outcome: response.decision, risk: response.risk, reason: response.message, traceId });
     return response;
   }
